@@ -1,0 +1,13 @@
+// Exportación con Graphviz (equivalente al .puml del mismo nombre) · Patrón Object Pool.
+// Renderizar con:  dot -Tsvg diagrama-casos-de-uso.dot -o diagrama-casos-de-uso.svg   (o ./scripts/generar-diagramas.sh)
+digraph "diagrama-casos-de-uso" {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, labelloc=t, label=<<b>Diagrama de casos de uso · Object Pool</b>>, bgcolor="white", pad=0.3, nodesep=0.6, ranksep=0.7];
+  node  [shape=plain, fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a3426"];
+  actor [label=<<table border="0" cellpadding="0"><tr><td><font face="Courier" point-size="14"> O <br/>/|\<br/>/ \</font></td></tr><tr><td><b>Barista</b></td></tr></table>>];
+  subgraph cluster_sistema { label=<<b>Sistema Cafetería The Bear</b>>; style=rounded; color="#6b4226";
+    node [shape=ellipse, style=filled, fillcolor="#f6efe6", color="#6b4226", fontsize=10];
+    cu1 [label="CU-10 Reutilizar tazas de cerámica en hora pico\n«Object Pool»"];
+  }
+  actor -> cu1 [arrowhead=none];
+}

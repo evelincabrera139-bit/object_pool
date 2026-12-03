@@ -1,0 +1,12 @@
+// Exportación con Graphviz (equivalente al .puml del mismo nombre) · Patrón Object Pool.
+// Renderizar con:  dot -Tsvg diagrama-paquetes.dot -o diagrama-paquetes.svg   (o ./scripts/generar-diagramas.sh)
+digraph "diagrama-paquetes" {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, labelloc=t, label=<<b>Diagrama de paquetes · com.thebear.cafeteria (Object Pool)</b>>, bgcolor="white", pad=0.3, nodesep=0.6, ranksep=0.7];
+  node  [shape=plain, fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a3426"];
+  app [shape=tab, style=filled, fillcolor="#f6efe6", color="#6b4226", label=<<b>com.thebear.cafeteria</b><br/><font point-size="9">AplicacionCafeteria (main)</font>>];
+  cu [shape=tab, style=filled, fillcolor="#f6efe6", color="#6b4226", label=<<b>casosdeuso</b><br/><font point-size="9">CasoDeUso + CasoUsoHoraPico</font>>];
+  p [shape=tab, style=filled, fillcolor="#f6efe6", color="#6b4226", label=<<b>pooldeobjetos</b><br/><font point-size="9">PoolObjetos, EscurridorTazas, Taza, PoolAgotadoException</font>>];
+  app -> cu [style=dashed, arrowhead=vee, label="«usa»"];
+  cu -> p [style=dashed, arrowhead=vee, label="«usa»"];
+}

@@ -1,0 +1,42 @@
+@startuml diagrama-secuencia
+' =====================================================================
+' Diagrama de SECUENCIA · CU-10 Reutilizar tazas de cerámica en hora pico
+' Patrón Object Pool · Cafetería The Bear
+' Exportación: diagrama-secuencia.png / diagrama-secuencia.svg
+' =====================================================================
+title Secuencia · CU-10 Reutilizar tazas de cerámica en hora pico
+skinparam shadowing false
+skinparam sequence {
+  ParticipantBackgroundColor #F6EFE6
+  ParticipantBorderColor #6B4226
+  LifeLineBorderColor #6B4226
+  ArrowColor #2A170D
+}
+
+actor Barista
+participant ":CasoUsoHoraPico" as CU <<Cliente>>
+participant ":EscurridorTazas" as Pool <<Pool>>
+participant ":Taza #1" as T1 <<Recurso>>
+participant "mesa 4" as Mesa <<Hilo que devuelve>>
+
+Barista -> CU : ejecutar()
+CU -> Pool ** : new EscurridorTazas(3)
+CU -> Pool : adquirir()
+Pool -> T1 ** : new Taza(1)  (bajo demanda)
+Pool --> CU : Taza #1
+CU -> T1 : servir("Cappuccino")
+note over CU, Pool : igual para Taza #2 y #3: el escurridor llega a su capacidad
+CU -> Pool : intentarAdquirir()
+Pool --> CU : Optional.empty()  (rechazo inmediato)
+CU -> Pool : adquirir()
+Pool --> CU : PoolAgotadoException  (rechazo con error)
+CU -> Mesa ** : start()
+CU -> Pool : adquirir(2 s)
+Pool -> Pool : wait()  (espera acotada)
+Mesa -> Pool : devolver(Taza #1)
+Pool -> T1 : lavar()  (reinicio)
+Pool -> Pool : notifyAll()
+Pool --> CU : Taza #1  (reutilizada)
+CU -> T1 : servir("Americano")
+CU --> Barista : bitácora · 5 bebidas con 3 tazas
+@enduml

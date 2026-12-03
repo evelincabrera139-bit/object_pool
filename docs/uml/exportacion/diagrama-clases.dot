@@ -1,0 +1,25 @@
+// Exportación con Graphviz del diagrama de clases (equivalente a diagrama-clases.puml).
+// Renderizar con:  dot -Tsvg diagrama-clases.dot -o ../diagrama-clases.svg   (o ./scripts/generar-diagramas.sh)
+digraph "diagrama-clases" {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, labelloc=t, label=<<b>Object Pool · Escurridor de tazas (roles del patrón)</b>>, bgcolor="white", pad=0.3, nodesep=0.5, ranksep=0.7];
+  node  [shape=plain, fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a3426"];
+  App [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#eaf0f7"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Raíz de la aplicación»</font><br/><b>AplicacionCafeteria</b></font></td></tr><tr><td align="left" balign="left"> </td></tr><tr><td align="left" balign="left">+ catalogoCasosDeUso() : List&lt;CasoDeUso&gt; {static}<br/>+ main(argumentos) {static}</td></tr></table>>];
+  Iface [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#f6efe6"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«interface»</font><br/><i>CasoDeUso</i></font></td></tr><tr><td align="left" balign="left"> </td></tr><tr><td align="left" balign="left">+ obtenerNombre() : String<br/>+ obtenerPatron() : String<br/>+ ejecutar() : List&lt;String&gt;</td></tr></table>>];
+  CU [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#eaf0f7"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Cliente»</font><br/><b>CasoUsoHoraPico</b></font></td></tr><tr><td align="left" balign="left">+ ESPERA_MAXIMA : Duration = 2 s {static}</td></tr><tr><td align="left" balign="left">+ ejecutar() : List&lt;String&gt;</td></tr></table>>];
+  Pool [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#fdf3d8"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Pool (reserva)»</font><br/><b>PoolObjetos&lt;T&gt;</b></font></td></tr><tr><td align="left" balign="left">- capacidad : int {final}<br/>- creador : Supplier&lt;T&gt;<br/>- reiniciador : Consumer&lt;T&gt;<br/>- disponibles : Deque&lt;T&gt;<br/>- enUso : Set&lt;T&gt;  «por identidad»<br/>- creados / prestamos / rechazos : int</td></tr><tr><td align="left" balign="left">+ PoolObjetos(capacidad, creador, reiniciador)<br/>+ intentarAdquirir() : Optional&lt;T&gt;  «rechazo inmediato»<br/>+ adquirir() : T  «rechazo con error»<br/>+ adquirir(plazo : Duration) : T  «espera acotada»<br/>+ devolver(objeto : T)<br/>+ obtenerCapacidad() / obtenerCreados() / obtenerDisponibles()<br/>+ obtenerEnUso() / obtenerPrestamos() / obtenerRechazos()</td></tr></table>>];
+  Esc [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#fdf3d8"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Pool concreto»</font><br/><b>EscurridorTazas</b></font></td></tr><tr><td align="left" balign="left">+ CAPACIDAD_BARRA : int = 3 {static}</td></tr><tr><td align="left" balign="left">+ EscurridorTazas(capacidad : int)</td></tr></table>>];
+  Taza [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#eef4ea"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Recurso reutilizable»</font><br/><b>Taza</b></font></td></tr><tr><td align="left" balign="left">- numero : int {final}<br/>- bebidaActual : String<br/>- limpia : boolean<br/>- usos : int</td></tr><tr><td align="left" balign="left">+ servir(bebida : String)<br/>+ lavar()  «reinicio»<br/>+ estaLimpia() : boolean<br/>+ obtenerUsos() : int</td></tr></table>>];
+  Err [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#f3eaf7"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Error definido»</font><br/><b>PoolAgotadoException</b></font></td></tr><tr><td align="left" balign="left">extends RuntimeException</td></tr><tr><td align="left" balign="left">+ PoolAgotadoException(mensaje)</td></tr></table>>];
+  Nota [shape=note, style=filled, fillcolor="#fffbe6", color="#9a7b62", fontsize=9, label="Ciclo de vida: creación bajo demanda →\ndisponible → en uso (un solo cliente) →\ndevolución (lavar) → disponible.\nNunca crea más de «capacidad» objetos."];
+  { rank=same; App; Iface; }
+  CU -> Iface [arrowhead=onormal, style=dashed];
+  App -> CU [arrowhead=vee, style=dashed, label="«crea»"];
+  { rank=same; Pool; Nota; Err; }
+  Esc -> Pool [arrowhead=onormal, label="T = Taza"];
+  CU -> Esc [arrowhead=vee, label="adquirir / devolver"];
+  CU -> Taza [arrowhead=vee, style=dashed, label="usa"];
+  Esc -> Taza [arrowtail=odiamond, dir=back, headlabel="0..3", taillabel="1", label="reserva"];
+  Pool -> Err [arrowhead=vee, style=dashed, label="«lanza»"];
+  Nota -> Pool [style=dotted, arrowhead=none];
+}

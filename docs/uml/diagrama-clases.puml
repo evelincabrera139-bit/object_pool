@@ -1,0 +1,86 @@
+@startuml diagrama-clases
+' =====================================================================
+' Diagrama de CLASES · Patrón Object Pool (extendido) · Cafetería The Bear
+' Caso de uso CU-10: reutilizar tazas de cerámica en hora pico.
+' Los estereotipos «...» indican el ROL de cada elemento en el patrón.
+' Exportación: diagrama-clases.png / diagrama-clases.svg
+' =====================================================================
+title Object Pool · Escurridor de tazas (roles del patrón)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F6EFE6
+  BorderColor #6B4226
+  FontColor #2A170D
+}
+skinparam ArrowColor #4A3426
+
+package "com.thebear.cafeteria" {
+  class AplicacionCafeteria <<Raíz de la aplicación>> {
+    + {static} catalogoCasosDeUso() : List<CasoDeUso>
+    + {static} main(argumentos : String[])
+  }
+}
+
+package "com.thebear.cafeteria.casosdeuso" {
+  interface CasoDeUso {
+    + obtenerNombre() : String
+    + obtenerPatron() : String
+    + ejecutar() : List<String>
+  }
+  class CasoUsoHoraPico <<Cliente>> {
+    + {static} ESPERA_MAXIMA : Duration = 2 s
+    + ejecutar() : List<String>
+  }
+}
+
+package "com.thebear.cafeteria.pooldeobjetos" {
+  class "PoolObjetos<T>" as PoolObjetos <<Pool (reserva)>> {
+    - capacidad : int {final}
+    - creador : Supplier<T>
+    - reiniciador : Consumer<T>
+    - disponibles : Deque<T>
+    - enUso : Set<T> <<por identidad>>
+    - creados : int
+    - prestamos : int
+    - rechazos : int
+    + PoolObjetos(capacidad, creador, reiniciador)
+    + intentarAdquirir() : Optional<T> <<rechazo inmediato>>
+    + adquirir() : T <<rechazo con error>>
+    + adquirir(plazo : Duration) : T <<espera acotada>>
+    + devolver(objeto : T)
+    + obtenerCapacidad() / obtenerCreados() / obtenerDisponibles()
+    + obtenerEnUso() / obtenerPrestamos() / obtenerRechazos()
+  }
+  class EscurridorTazas <<Pool concreto>> {
+    + {static} CAPACIDAD_BARRA : int = 3
+    + EscurridorTazas(capacidad : int)
+  }
+  class Taza <<Recurso reutilizable>> {
+    - numero : int {final}
+    - bebidaActual : String
+    - limpia : boolean
+    - usos : int
+    + servir(bebida : String)
+    + lavar()  <<reinicio>>
+    + estaLimpia() : boolean
+    + obtenerUsos() : int
+  }
+  class PoolAgotadoException <<Error definido>>
+}
+
+CasoDeUso <|.. CasoUsoHoraPico
+AplicacionCafeteria ..> CasoUsoHoraPico : <<crea>>
+PoolObjetos <|-- EscurridorTazas : T = Taza
+EscurridorTazas "1" o-- "0..3" Taza : reserva
+CasoUsoHoraPico --> EscurridorTazas : adquirir / devolver
+CasoUsoHoraPico ..> Taza : usa
+PoolObjetos ..> PoolAgotadoException : <<lanza>>
+
+note right of PoolObjetos
+  Ciclo de vida: creación bajo demanda →
+  disponible → en uso (un solo cliente) →
+  devolución (lavar) → disponible.
+  Nunca crea más de «capacidad» objetos.
+end note
+@enduml

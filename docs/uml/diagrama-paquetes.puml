@@ -1,0 +1,17 @@
+@startuml diagrama-paquetes
+' Diagrama de PAQUETES · Patrón Object Pool · Cafetería The Bear
+' Exportación: diagrama-paquetes.png / diagrama-paquetes.svg
+title Diagrama de paquetes · com.thebear.cafeteria (Object Pool)
+skinparam shadowing false
+package "com.thebear.cafeteria" as app {
+  [AplicacionCafeteria (main)]
+}
+package "casosdeuso" as cu {
+  [CasoDeUso + CasoUsoHoraPico]
+}
+package "pooldeobjetos" as po {
+  [PoolObjetos, EscurridorTazas, Taza, PoolAgotadoException]
+}
+app ..> cu : <<usa>>
+cu ..> po : <<usa>>
+@enduml

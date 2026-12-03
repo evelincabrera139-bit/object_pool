@@ -1,0 +1,12 @@
+@startuml diagrama-casos-de-uso
+' Diagrama de CASOS DE USO · Patrón Object Pool · Cafetería The Bear
+' Exportación: diagrama-casos-de-uso.png / diagrama-casos-de-uso.svg
+title Diagrama de casos de uso · Object Pool
+left to right direction
+skinparam shadowing false
+actor Barista
+rectangle "Sistema Cafetería The Bear" {
+  usecase "CU-10 Reutilizar tazas de cerámica\nen hora pico\n<<Object Pool>>" as CU10
+}
+Barista -- CU10
+@enduml

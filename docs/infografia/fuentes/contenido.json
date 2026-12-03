@@ -1,0 +1,189 @@
+{
+ "patrones": {
+  "infografia_patron": {
+   "titulo": "Object Pool",
+   "es": "Pool de objetos · Patrón de creación extendido",
+   "definicion": "Mantiene una **reserva limitada** de objetos **costosos** de crear. El cliente los **adquiere**, los usa y los **devuelve**; el pool los **reinicia** y los vuelve a prestar en lugar de crear objetos nuevos. Al llegar a la **capacidad máxima** aplica una política definida: **rechazar** o **esperar**.",
+   "problema": "En hora pico llegan más clientes que tazas. Comprar una taza por cliente es caro y en la barra solo caben 3; además, la misma taza no puede estar con dos clientes a la vez.",
+   "solucion": "El `EscurridorTazas` (un `PoolObjetos<Taza>`) crea tazas **bajo demanda** hasta 3, presta cada una a **un solo cliente**, la **lava** al devolverla y, si no hay, **rechaza** o **espera** según el método usado.",
+   "roles": [
+    [
+     "Pool (reserva)",
+     "`PoolObjetos<T>`",
+     "Adquirir, devolver, capacidad y políticas."
+    ],
+    [
+     "Pool concreto",
+     "`EscurridorTazas`",
+     "Pool de tazas con capacidad 3."
+    ],
+    [
+     "Recurso reutilizable",
+     "`Taza`",
+     "Objeto costoso; se lava al devolverse."
+    ],
+    [
+     "Error definido",
+     "`PoolAgotadoException`",
+     "Lo que pasa al agotarse el pool."
+    ],
+    [
+     "Cliente",
+     "`CasoUsoHoraPico`",
+     "Adquiere, usa y devuelve tazas."
+    ]
+   ],
+   "ventajas": [
+    "Evita el costo de crear y destruir objetos caros (conexiones, hilos, búferes, tazas).",
+    "Limita el consumo de recursos con una capacidad máxima.",
+    "Desempeño predecible en momentos de alta demanda.",
+    "Un mismo objeto nunca está con dos clientes a la vez."
+   ],
+   "desventajas": [
+    "Si un cliente olvida devolver, el pool se agota (fuga).",
+    "Un objeto mal reiniciado arrastra estado sucio al siguiente cliente.",
+    "Requiere sincronización y elegir bien la capacidad; para objetos baratos no vale la pena."
+   ],
+   "cuando": "Cuando crear el objeto es caro, hay un límite físico o lógico y se usan muchas veces por poco tiempo.",
+   "cu": "CU-10 Reutilizar tazas de cerámica en hora pico",
+   "codigo": "public synchronized T adquirir(Duration plazo) {\n    long limite = System.nanoTime() + plazo.toNanos();\n    T objeto = tomarSiHay();          // libre o nuevo si no hay tope\n    while (objeto == null) {\n        long restante = limite - System.nanoTime();\n        if (restante <= 0) throw new PoolAgotadoException(\"…\");\n        wait(Math.max(1, restante / 1_000_000));\n        objeto = tomarSiHay();\n    }\n    return objeto;\n}\n\npublic synchronized void devolver(T objeto) {\n    if (!enUso.remove(objeto)) throw new IllegalArgumentException(\"…\");\n    reiniciador.accept(objeto);       // la taza se lava\n    disponibles.addLast(objeto);\n    notifyAll();                      // despierta a quien espera\n}",
+   "analogia": "En la barra hay un escurridor con pocas tazas: se toma una, se sirve, el cliente la regresa, se lava y vuelve al escurridor. Si están todas en uso, el siguiente cliente espera.",
+   "foto_principal": "po-taza.jpg",
+   "galeria": [
+    [
+     "po-flat-white.jpg",
+     "adquirir(): Taza #1 sirve un flat white"
+    ],
+    [
+     "po-cortado.jpg",
+     "devolver(): se lava y vuelve al escurridor"
+    ]
+   ],
+   "objetivo": "Reutilizar un número limitado de tazas en hora pico mediante una reserva con adquisición, devolución y una política clara al agotarse.",
+   "problema_lista": [
+    "Crear un objeto por cliente es caro.",
+    "Hay un límite físico de recursos.",
+    "Un recurso no puede estar con dos clientes a la vez."
+   ],
+   "solucion_lista": [
+    "Reserva con capacidad máxima (3 tazas).",
+    "Adquirir → usar → devolver → reiniciar.",
+    "Política definida al agotarse: rechazar o esperar."
+   ],
+   "funcionamiento": [
+    [
+     "Definir la capacidad",
+     "new EscurridorTazas(3): nunca habrá más de 3 tazas."
+    ],
+    [
+     "Adquirir",
+     "Toma una taza libre o crea una nueva si aún no se llega al tope."
+    ],
+    [
+     "Marcar en uso",
+     "Cada taza se presta a un solo cliente (registro por identidad)."
+    ],
+    [
+     "Devolver y reiniciar",
+     "devolver(taza) la lava y la regresa a la reserva."
+    ],
+    [
+     "Aplicar la política",
+     "Sin tazas: rechazo inmediato, error o espera acotada."
+    ]
+   ],
+   "tabla_titulo": "Ciclo de vida y política al agotarse",
+   "tabla_columnas": [
+    "Operación",
+    "Resultado",
+    "Qué sucede"
+   ],
+   "copias": [
+    [
+     "adquirir() con tazas libres",
+     "PRESTA",
+     "Entrega una taza disponible o crea una (máx. 3)."
+    ],
+    [
+     "devolver(taza)",
+     "LAVA",
+     "La reinicia, la regresa y avisa a quien espera."
+    ],
+    [
+     "intentarAdquirir() sin tazas",
+     "Optional.empty()",
+     "Rechazo inmediato, sin crear más tazas."
+    ],
+    [
+     "adquirir() sin tazas",
+     "PoolAgotadoException",
+     "Rechazo con error: “Pool agotado…”."
+    ],
+    [
+     "adquirir(2 s) sin tazas",
+     "ESPERA",
+     "Recibe la taza que se devuelva; si no, error al vencer el plazo."
+    ],
+    [
+     "devolver dos veces / ajena",
+     "IllegalArgumentException",
+     "Evita prestar la misma taza a dos clientes."
+    ]
+   ],
+   "cuando_lista": [
+    "Cuando crear el objeto es costoso (conexiones, hilos, búferes, equipo físico).",
+    "Cuando hay un límite de recursos que no se debe rebasar.",
+    "Cuando los objetos se usan muchas veces durante poco tiempo y se pueden reiniciar."
+   ],
+   "consola_titulo": "RESULTADO (CONSOLA) · 5 bebidas con 3 tazas",
+   "consola": [
+    "Escurridor con capacidad máxima de 3 tazas",
+    "Cappuccino / Latte / Flat white servidos en Taza #1, #2 y #3",
+    "Cuarto cliente (rechazo inmediato): sin taza, el escurridor está vacío",
+    "Quinto cliente (rechazo con error): Pool agotado: los 3 objetos están en uso",
+    "Sexto cliente (espera hasta 2 s): Americano en Taza #1 (usos: 2)",
+    "Chai latte servido en Taza #2 (usos: 2) ← taza reutilizada",
+    "Resumen: 5 bebidas servidas con 3 tazas compradas · 2 solicitudes rechazadas"
+   ],
+   "aplicaciones": [
+    [
+     "Barra de la cafetería",
+     "tazas, licuadoras o terminales compartidas."
+    ],
+    [
+     "Bases de datos",
+     "pools de conexiones (HikariCP, JDBC)."
+    ],
+    [
+     "Hilos",
+     "ExecutorService reutiliza trabajadores."
+    ],
+    [
+     "Videojuegos y gráficos",
+     "balas, partículas y búferes reutilizados."
+    ]
+   ],
+   "resumen": "Capacidad máxima + adquirir/devolver + reinicio + política de rechazo o espera = recursos costosos reutilizados con seguridad."
+  }
+ },
+ "creditos": {
+  "po-taza.jpg": {
+   "descripcion": "Latte servido en taza de cerámica",
+   "autor": "Chevanon Photography",
+   "licencia": "Pexels License",
+   "fuente": "https://www.pexels.com/photo/312420/"
+  },
+  "po-flat-white.jpg": {
+   "descripcion": "Flat white en taza de cerámica",
+   "autor": "Nathan Dumlao",
+   "licencia": "CC0 1.0",
+   "fuente": "https://stocksnap.io/photo/coffee-hot-4DW84GDZ41"
+  },
+  "po-cortado.jpg": {
+   "descripcion": "Tazas y vasos servidos en mesa",
+   "autor": "rawpixel",
+   "licencia": "CC0",
+   "fuente": "https://www.rawpixel.com/image/5961442/free-public-domain-cc0-photo"
+  }
+ }
+}
